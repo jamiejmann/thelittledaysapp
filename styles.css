@@ -437,9 +437,8 @@ figure{margin:0}
   min-height:44px;min-width:44px;
   box-sizing:border-box;
 }
-/* Narrow screens: even 2-column grid. Long links, and the leftover short link
-   on pages whose footer starts with Home, span both columns so nothing sits
-   alone beside a longer link. */
+/* Narrow screens: even 2-column grid of the four short footer links.
+   The long policy and email links span both columns. */
 @media (max-width:899px){
   .site-footer nav{
     display:grid;
@@ -449,9 +448,7 @@ figure{margin:0}
   }
   .site-footer nav a{width:100%}
   .site-footer nav a[href*="consumer-health-data"],
-  .site-footer nav a[href^="mailto:"],
-  .site-footer nav:has(> a:first-child[href="/"]) > a[href$="terms.html"],
-  .site-footer nav:has(> a:first-child[href="./"]) > a[href$="terms.html"]{
+  .site-footer nav a[href^="mailto:"]{
     grid-column:1 / -1;
   }
 }
