@@ -430,8 +430,31 @@ figure{margin:0}
   border-radius:9px;
   box-shadow:var(--shadow);
 }
-.site-footer nav{display:flex;justify-content:center;gap:16px;flex-wrap:wrap;margin-bottom:8px}
+.site-footer nav{display:flex;justify-content:center;align-items:center;column-gap:16px;row-gap:0;flex-wrap:wrap;margin-bottom:8px}
 .site-footer a{color:var(--ink);text-decoration:none}
+.site-footer nav a{
+  display:inline-flex;align-items:center;justify-content:center;
+  min-height:44px;min-width:44px;
+  box-sizing:border-box;
+}
+/* Narrow screens: even 2-column grid. Long links, and the leftover short link
+   on pages whose footer starts with Home, span both columns so nothing sits
+   alone beside a longer link. */
+@media (max-width:899px){
+  .site-footer nav{
+    display:grid;
+    grid-template-columns:1fr 1fr;
+    column-gap:12px;
+    row-gap:0;
+  }
+  .site-footer nav a{width:100%}
+  .site-footer nav a[href*="consumer-health-data"],
+  .site-footer nav a[href^="mailto:"],
+  .site-footer nav:has(> a:first-child[href="/"]) > a[href$="terms.html"],
+  .site-footer nav:has(> a:first-child[href="./"]) > a[href$="terms.html"]{
+    grid-column:1 / -1;
+  }
+}
 .site-footer a:hover{text-decoration:underline}
 .site-footer .foot-note{font-size:12px;font-weight:500;margin-top:6px}
 
@@ -860,7 +883,6 @@ figure{margin:0}
 /* 44px tap targets for header and footer links on the printable page */
 .pbl-page .site-header .brand,
 .pbl-page .site-header nav a,
-.pbl-page .site-footer nav a,
 .pbl-page .pbl-privacy a{
   min-height:44px;
   display:inline-flex;
@@ -868,8 +890,7 @@ figure{margin:0}
 }
 .pbl-page .pbl-privacy a{padding:8px 2px;}
 
-.pbl-page .site-header nav a,
-.pbl-page .site-footer nav a{
+.pbl-page .site-header nav a{
   min-width:44px;
   justify-content:center;
   padding-left:8px;
