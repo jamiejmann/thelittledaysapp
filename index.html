@@ -28,7 +28,7 @@
 <link rel="icon" href="favicon.ico" sizes="any">
 <link rel="icon" href="icons/icon-192.png" type="image/png">
 <link rel="apple-touch-icon" href="icons/apple-touch-icon.png">
-<link rel="stylesheet" href="styles.css?v=13">
+<link rel="stylesheet" href="styles.css?v=14">
 </head>
 <body>
 <div class="blob b1" aria-hidden="true"></div>
@@ -125,6 +125,7 @@
           <li>Jot each bottle in ounces as you go, and tick Vitamin D if you gave it</li>
           <li>Questions for the doctor, and a half-page fridge cheat sheet</li>
         </ul>
+        <p class="printable-more"><a href="/printable-baby-log">See what's on the log</a></p>
         <form class="launch-form launch-form-printable" data-source="printable-log" data-download="downloads/babyway-newborn-log.pdf?v=10" novalidate>
           <p class="launch-heading">Get the free printables</p>
           <div class="launch-row">
@@ -510,6 +511,7 @@
 <footer class="site-footer">
   <div class="wrap">
     <nav aria-label="Footer">
+      <a href="/printable-baby-log">Free printable log</a>
       <a href="support.html">Support</a>
       <a href="privacy.html">Privacy</a>
       <a href="terms.html">Terms</a>
@@ -620,6 +622,28 @@
     }
   }
 
+  var SRC_KEY='babyway.src';
+  var SRC_RE=/^[a-z0-9_-]{1,40}$/;
+
+  function normalizeSrc(raw){
+    var s=(raw||'').trim().toLowerCase();
+    return SRC_RE.test(s)?s:null;
+  }
+  function captureSrc(){
+    try{
+      var params=new URLSearchParams(location.search);
+      if(!params.has('src')) return;
+      var src=normalizeSrc(params.get('src'));
+      if(src) sessionStorage.setItem(SRC_KEY, src);
+    }catch(e){}
+  }
+  function currentSrc(){
+    try{
+      return normalizeSrc(sessionStorage.getItem(SRC_KEY)||'');
+    }catch(e){ return null; }
+  }
+  captureSrc();
+
   function onSubmit(e){
     e.preventDefault();
     var form=e.currentTarget;
@@ -635,6 +659,9 @@
     if(input) input.classList.remove('is-invalid');
     if(btn) btn.disabled=true;
     status(form, 'Saving…', '');
+    var payload={email:email, source:form.getAttribute('data-source')||'site'};
+    var src=currentSrc();
+    if(src) payload.src=src;
     fetch(ENDPOINT,{
       method:'POST',
       headers:{
@@ -643,7 +670,7 @@
         'Content-Type':'application/json',
         'Prefer':'return=minimal'
       },
-      body:JSON.stringify({email:email, source:form.getAttribute('data-source')||'site'})
+      body:JSON.stringify(payload)
     }).then(function(res){
       if(res.ok||res.status===409){ done(form); return; }
       throw new Error('http '+res.status);
