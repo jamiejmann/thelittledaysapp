@@ -171,7 +171,7 @@ a:hover{text-decoration-thickness:2px}
 .store-badge svg{width:22px;height:22px;flex:none;fill:currentColor}
 .store-badge small{display:block;font-size:10px;font-weight:600;letter-spacing:.02em;opacity:.85}
 .store-badge strong{display:block;font-size:18px;font-weight:800;letter-spacing:-.02em}
-.price-hint{font-size:15px;color:var(--soft);font-weight:700;margin:0}
+.price-hint{font-size:15px;color:#6E6985;font-weight:700;margin:0} /* darker than --soft so the hero price line meets AA (4.89:1 on --bg) */
 .price-hint b{color:var(--ink);font-weight:800}
 
 /* CSS iPhone frame around a real app screenshot */
