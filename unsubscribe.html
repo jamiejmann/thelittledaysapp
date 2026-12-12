@@ -1,0 +1,87 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<meta name="color-scheme" content="light only">
+<meta name="theme-color" content="#FBF7F0">
+<meta name="robots" content="noindex">
+<meta name="referrer" content="no-referrer">
+<title>Unsubscribe · Babyway</title>
+<link rel="icon" href="/favicon.ico" sizes="any">
+<link rel="apple-touch-icon" href="/icons/apple-touch-icon.png">
+<link rel="stylesheet" href="/styles.css?v=17">
+<style>
+.unsub-btn{display:inline-flex;align-items:center;justify-content:center;min-height:48px;min-width:44px;padding:12px 28px;font:inherit;font-weight:800;color:#fff;background:var(--teal-ink);border:none;border-radius:999px;cursor:pointer;box-shadow:var(--shadow)}
+.unsub-btn:hover{filter:brightness(1.08)}
+.unsub-btn:focus-visible{outline:3px solid var(--link);outline-offset:2px}
+.unsub-btn:disabled{opacity:.7;cursor:default}
+</style>
+</head>
+<body>
+<div class="wrap">
+  <header class="site-header">
+    <a class="brand" href="/">
+      <img src="/icons/icon-192.png" width="40" height="40" alt="">
+      Babyway
+    </a>
+  </header>
+  <main id="main" class="policy">
+    <section id="ask">
+      <header class="page-head"><h1>Unsubscribe from Babyway emails</h1></header>
+      <p>Tap the button and we'll stop emailing this address. That includes newborn tips, launch news and beta emails.</p>
+      <form id="unsub-form" method="post" action="https://dpuzbskjivrbfapadewy.supabase.co/functions/v1/unsubscribe">
+        <input type="hidden" name="token" id="unsub-token" value="">
+        <button type="submit" class="unsub-btn">Unsubscribe</button>
+      </form>
+    </section>
+    <section id="done" hidden>
+      <header class="page-head"><h1>You're unsubscribed</h1></header>
+      <p>We won't send any more emails to this address. Thank you for giving Babyway a try.</p>
+    </section>
+    <section id="missing" hidden>
+      <header class="page-head"><h1>This link is missing its code</h1></header>
+      <p>Please use the unsubscribe link in your email again, or email <a href="mailto:hello@getbabyway.com?subject=Unsubscribe">hello@getbabyway.com</a> with "Unsubscribe" and we'll take you off the list.</p>
+    </section>
+    <section id="error" hidden>
+      <header class="page-head"><h1>Something went wrong</h1></header>
+      <p>Please try the button again, or email <a href="mailto:hello@getbabyway.com?subject=Unsubscribe">hello@getbabyway.com</a> with "Unsubscribe" and we'll take you off the list.</p>
+    </section>
+    <p>Questions? Email <a href="mailto:hello@getbabyway.com">hello@getbabyway.com</a>.</p>
+  </main>
+</div>
+
+<footer class="site-footer">
+  <div class="wrap">
+    <nav aria-label="Footer">
+      <a href="/printable-baby-log">Free printable log</a>
+      <a href="/support.html">Support</a>
+      <a href="/privacy.html">Privacy</a>
+      <a href="/terms.html">Terms</a>
+      <a href="/privacy.html#consumer-health-data">Consumer Health Data Privacy Policy</a>
+      <a href="mailto:hello@getbabyway.com">hello@getbabyway.com</a>
+    </nav>
+    <ul class="footer-social" aria-label="Babyway on social media">
+      <li><a href="https://www.tiktok.com/@babywayapp" target="_blank" rel="noopener" aria-label="Babyway on TikTok"><svg viewBox="0 0 24 24" width="22" height="22" fill="currentColor" aria-hidden="true" focusable="false"><path d="M16.6 3c.3 2.1 1.6 3.6 3.9 3.8v3.1c-1.4.1-2.7-.3-3.9-1.1v6.1a5.6 5.6 0 1 1-5.6-5.6c.3 0 .6 0 .9.1v3.2a2.5 2.5 0 1 0 1.6 2.3V3h3.1z"/></svg></a></li>
+      <li><a href="https://www.instagram.com/babywayapp/" target="_blank" rel="noopener" aria-label="Babyway on Instagram"><svg viewBox="0 0 24 24" width="22" height="22" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true" focusable="false"><rect x="3" y="3" width="18" height="18" rx="5"/><circle cx="12" cy="12" r="4"/><circle cx="17.4" cy="6.6" r="1.1" fill="currentColor" stroke="none"/></svg></a></li>
+    </ul>
+    <p>Babyway · The shared baby tracker for the whole family</p>
+  </div>
+</footer>
+<script>
+(function () {
+  var q = new URLSearchParams(location.search);
+  var token = q.get("token") || "";
+  var ok = /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i.test(token);
+  function show(id) { ["ask", "done", "missing", "error"].forEach(function (s) { document.getElementById(s).hidden = s !== id; }); }
+  if (q.get("done") === "1") { show("done"); history.replaceState(null, "", location.pathname); return; }
+  if (!ok) { show("missing"); return; }
+  document.getElementById("unsub-token").value = token;
+  if (q.get("error") === "1") { document.getElementById("error").hidden = false; }
+  document.getElementById("unsub-form").addEventListener("submit", function () {
+    this.querySelector("button").disabled = true;
+  });
+})();
+</script>
+</body>
+</html>
