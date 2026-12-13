@@ -86,6 +86,7 @@
         <p class="demo-note">Sample data throughout</p>
       </div>
       <form class="launch-form launch-form-hero" id="beta" data-source="beta" data-thanks="Thanks! You’re on the beta list. The beta is open now. We’ll email you a link to try Babyway with TestFlight, Apple’s app for testing new apps." novalidate>
+        <div aria-hidden="true" style="position:absolute;left:-10000px;top:auto;width:1px;height:1px;overflow:hidden"><label>Leave this field empty<input type="text" name="website" tabindex="-1" autocomplete="off"></label></div>
         <p class="launch-heading">Join the TestFlight beta</p>
         <div class="launch-row">
           <label class="sr-only" for="launch-email-hero">Email address</label>
@@ -127,6 +128,7 @@
         </ul>
         <p class="printable-more"><a href="/printable-baby-log">See what's on the log</a></p>
         <form class="launch-form launch-form-printable" data-source="printable-log" data-download="downloads/babyway-newborn-log.pdf?v=12" novalidate>
+          <div aria-hidden="true" style="position:absolute;left:-10000px;top:auto;width:1px;height:1px;overflow:hidden"><label>Leave this field empty<input type="text" name="website" tabindex="-1" autocomplete="off"></label></div>
           <p class="launch-heading">Get the free printables</p>
           <div class="launch-row">
             <label class="sr-only" for="launch-email-printable">Email address</label>
@@ -454,6 +456,7 @@
           <li>No subscription, no ads</li>
         </ul>
         <form class="launch-form" id="notify" data-source="pricing" novalidate>
+          <div aria-hidden="true" style="position:absolute;left:-10000px;top:auto;width:1px;height:1px;overflow:hidden"><label>Leave this field empty<input type="text" name="website" tabindex="-1" autocomplete="off"></label></div>
           <h3 class="launch-heading">Coming to the App Store in early 2027</h3>
           <div class="launch-row">
             <label class="sr-only" for="launch-email-pricing">Email address</label>
@@ -595,8 +598,32 @@
 
 <script>
 (function(){
-  var ENDPOINT='https://dpuzbskjivrbfapadewy.supabase.co/rest/v1/launch_signups';
-  var KEY='sb_publishable_D4r76K6cH2xcEhwnJYyNMw_JSJKhg4k';
+  var ENDPOINT='https://dpuzbskjivrbfapadewy.supabase.co/functions/v1/signup';
+  var BUSY="Lots of sign-ups right now. Please wait a few minutes and try again.";
+  var TURNSTILE_SITEKEY=''; // paste the public Cloudflare Turnstile site key here to switch the bot check on (empty = off)
+  var tsLoading=null;
+  function loadTurnstile(){
+    if(window.turnstile) return Promise.resolve();
+    if(tsLoading) return tsLoading;
+    tsLoading=new Promise(function(res,rej){
+      var s=document.createElement('script');
+      s.src='https://challenges.cloudflare.com/turnstile/v0/api.js?render=explicit';
+      s.async=true; s.onload=res; s.onerror=rej; document.head.appendChild(s);
+    });
+    return tsLoading;
+  }
+  function getToken(form){
+    if(!TURNSTILE_SITEKEY) return Promise.resolve(null);
+    return loadTurnstile().then(function(){
+      return new Promise(function(resolve,reject){
+        var slot=form.querySelector('.ts-slot');
+        if(!slot){ slot=document.createElement('div'); slot.className='ts-slot'; form.appendChild(slot); }
+        if(form._tsId!=null){ try{ window.turnstile.remove(form._tsId); }catch(e){} }
+        form._tsId=window.turnstile.render(slot,{sitekey:TURNSTILE_SITEKEY,appearance:'interaction-only',execution:'execute',callback:resolve,'error-callback':reject,'timeout-callback':reject});
+        window.turnstile.execute(form._tsId);
+      });
+    });
+  }
   var EMAIL_RE=/^[^\s@]+@[^\s@]+\.[^\s@]+$/;
   var THANKS="You’re on the list. We’ll email you when Babyway launches, plus a few short tips before then. Unsubscribe anytime.";
   var FAIL="Something went wrong. Please try again, or email hello@getbabyway.com.";
@@ -666,17 +693,18 @@
     var payload={email:email, source:form.getAttribute('data-source')||'site'};
     var src=currentSrc();
     if(src) payload.src=src;
-    fetch(ENDPOINT,{
-      method:'POST',
-      headers:{
-        'apikey':KEY,
-        'Authorization':'Bearer '+KEY,
-        'Content-Type':'application/json',
-        'Prefer':'return=minimal'
-      },
-      body:JSON.stringify(payload)
+    var hp=form.querySelector('input[name="website"]');
+    if(hp&&hp.value) payload.website=hp.value;
+    getToken(form).then(function(token){
+      if(token) payload.turnstile_token=token;
+      return fetch(ENDPOINT,{
+        method:'POST',
+        headers:{'Content-Type':'application/json'},
+        body:JSON.stringify(payload)
+      });
     }).then(function(res){
-      if(res.ok||res.status===409){ done(form); return; }
+      if(res.ok){ done(form); return; }
+      if(res.status===429){ if(btn) btn.disabled=false; status(form, BUSY, 'error'); return; }
       throw new Error('http '+res.status);
     }).catch(function(){
       if(btn) btn.disabled=false;

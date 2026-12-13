@@ -62,6 +62,8 @@
       </div>
 
       <form class="launch-form" id="printable-page-form" data-source="printable-log" novalidate>
+
+        <div aria-hidden="true" style="position:absolute;left:-10000px;top:auto;width:1px;height:1px;overflow:hidden"><label>Leave this field empty<input type="text" name="website" tabindex="-1" autocomplete="off"></label></div>
         <div class="pbl-form-fields">
           <p class="launch-heading">Get the free printables</p>
           <div class="pbl-stack">
@@ -168,8 +170,32 @@
 
 <script>
 (function(){
-  var ENDPOINT='https://dpuzbskjivrbfapadewy.supabase.co/rest/v1/launch_signups';
-  var KEY='sb_publishable_D4r76K6cH2xcEhwnJYyNMw_JSJKhg4k';
+  var ENDPOINT='https://dpuzbskjivrbfapadewy.supabase.co/functions/v1/signup';
+  var BUSY="Lots of sign-ups right now. Please wait a few minutes and try again.";
+  var TURNSTILE_SITEKEY=''; // paste the public Cloudflare Turnstile site key here to switch the bot check on (empty = off)
+  var tsLoading=null;
+  function loadTurnstile(){
+    if(window.turnstile) return Promise.resolve();
+    if(tsLoading) return tsLoading;
+    tsLoading=new Promise(function(res,rej){
+      var s=document.createElement('script');
+      s.src='https://challenges.cloudflare.com/turnstile/v0/api.js?render=explicit';
+      s.async=true; s.onload=res; s.onerror=rej; document.head.appendChild(s);
+    });
+    return tsLoading;
+  }
+  function getToken(form){
+    if(!TURNSTILE_SITEKEY) return Promise.resolve(null);
+    return loadTurnstile().then(function(){
+      return new Promise(function(resolve,reject){
+        var slot=form.querySelector('.ts-slot');
+        if(!slot){ slot=document.createElement('div'); slot.className='ts-slot'; form.appendChild(slot); }
+        if(form._tsId!=null){ try{ window.turnstile.remove(form._tsId); }catch(e){} }
+        form._tsId=window.turnstile.render(slot,{sitekey:TURNSTILE_SITEKEY,appearance:'interaction-only',execution:'execute',callback:resolve,'error-callback':reject,'timeout-callback':reject});
+        window.turnstile.execute(form._tsId);
+      });
+    });
+  }
   var EMAIL_RE=/^[^\s@]+@[^\s@]+\.[^\s@]+$/;
   var SRC_KEY='babyway.src';
   var SRC_RE=/^[a-z0-9_-]{1,40}$/;
@@ -235,17 +261,18 @@
     var payload={email:email, source:'printable-log', beta_optin:beta};
     var src=currentSrc();
     if(src) payload.src=src;
-    fetch(ENDPOINT,{
-      method:'POST',
-      headers:{
-        'apikey':KEY,
-        'Authorization':'Bearer '+KEY,
-        'Content-Type':'application/json',
-        'Prefer':'return=minimal'
-      },
-      body:JSON.stringify(payload)
+    var hp=form.querySelector('input[name="website"]');
+    if(hp&&hp.value) payload.website=hp.value;
+    getToken(form).then(function(token){
+      if(token) payload.turnstile_token=token;
+      return fetch(ENDPOINT,{
+        method:'POST',
+        headers:{'Content-Type':'application/json'},
+        body:JSON.stringify(payload)
+      });
     }).then(function(res){
-      if(res.ok||res.status===409){ done(form, beta); return; }
+      if(res.ok){ done(form, beta); return; }
+      if(res.status===429){ if(btn) btn.disabled=false; status(form, BUSY, 'error'); return; }
       throw new Error('http '+res.status);
     }).catch(function(){
       if(btn) btn.disabled=false;
